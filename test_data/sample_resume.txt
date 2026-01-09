@@ -1,0 +1,69 @@
+# Sample Resume Data for Testing
+
+JOHN DOE
+Senior Software Engineer
+Email: john.doe@email.com | Phone: (555) 123-4567
+LinkedIn: linkedin.com/in/johndoe | GitHub: github.com/johndoe
+
+SUMMARY
+Experienced Senior Software Engineer with 8+ years of expertise in designing and implementing scalable microservices architectures. Proven track record of leading cross-functional teams and delivering high-impact solutions using Python, React, and AWS. Strong background in cloud infrastructure, containerization, and database optimization.
+
+TECHNICAL SKILLS
+- Languages: Python, JavaScript, TypeScript, SQL, Java
+- Frameworks: FastAPI, Django, React, Node.js, Express
+- Cloud & DevOps: AWS (EC2, S3, Lambda, RDS), Docker, Kubernetes, CI/CD
+- Databases: PostgreSQL, Redis, MongoDB, DynamoDB
+- Tools: Git, Jenkins, Terraform, Datadog, Prometheus
+
+PROFESSIONAL EXPERIENCE
+
+Senior Software Engineer | TechCorp Inc. | San Francisco, CA
+January 2020 - Present
+- Led development of microservices architecture serving 2M+ daily active users, resulting in 40% improvement in system performance
+- Architected and implemented real-time data processing pipeline using Python and AWS Lambda, reducing data latency by 60%
+- Mentored team of 5 junior engineers, conducting code reviews and establishing best practices
+- Designed PostgreSQL database schema optimization that improved query performance by 35%
+- Implemented Docker and Kubernetes orchestration for 20+ microservices, achieving 99.9% uptime
+- Collaborated with product managers and designers to deliver 15+ major features
+
+Software Engineer | StartupXYZ | Remote
+June 2017 - December 2019
+- Built RESTful APIs using Python FastAPI serving 500K+ requests per day with 99.5% uptime
+- Developed React-based admin dashboard used by 200+ internal users, improving operational efficiency by 50%
+- Implemented Redis caching layer reducing database load by 70% and API response time by 45%
+- Created automated testing framework using pytest, increasing code coverage from 40% to 85%
+- Managed AWS infrastructure including EC2, RDS, and S3, optimizing costs by 30%
+
+Junior Software Developer | WebDev Solutions | New York, NY
+July 2016 - May 2017
+- Developed web applications using Django and jQuery for 10+ enterprise clients
+- Wrote SQL queries and optimized database performance for PostgreSQL databases
+- Participated in agile development process with 2-week sprints
+- Implemented responsive UI components using HTML5, CSS3, and Bootstrap
+
+EDUCATION
+
+Bachelor of Science in Computer Science
+University of California, Berkeley | 2012 - 2016
+GPA: 3.8/4.0
+
+CERTIFICATIONS
+- AWS Certified Solutions Architect - Associate (2021)
+- Certified Kubernetes Administrator (CKA) (2022)
+- Professional Scrum Master I (PSM I) (2020)
+
+PROJECTS
+
+E-Commerce Platform Microservices
+- Designed and built microservices for payment processing, inventory management, and order fulfillment
+- Technologies: Python, FastAPI, PostgreSQL, Redis, Docker, Kubernetes, AWS
+
+Real-Time Analytics Dashboard
+- Created real-time analytics platform processing 1M+ events per day
+- Technologies: Python, React, WebSockets, TimescaleDB, Grafana
+
+LEADERSHIP & ACHIEVEMENTS
+- Led migration of monolithic application to microservices architecture, reducing deployment time from 2 hours to 15 minutes
+- Presented technical talks at 3 internal engineering conferences
+- Established engineering onboarding program that reduced new hire ramp-up time by 40%
+- Received "Outstanding Contributor Award" in 2021 and 2022 for exceptional performance

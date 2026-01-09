@@ -1,0 +1,378 @@
+"""
+Additional section generation methods for orchestrator.
+
+These are inserted into the orchestrator to generate:
+- Education
+- Projects
+- Certifications
+"""
+
+
+# Copy this into orchestrator.py after generate_role_bullets method
+
+async def generate_education(
+    self,
+    resume: Resume,
+    job_analysis: JobAnalysis,
+    generation_run: GenerationRun,
+) -> GeneratedSection:
+    """Generate education section tailored to job requirements."""
+    logger.info(f"Generating education for run: {generation_run.id}")
+    
+    job_data = self._format_job_analysis(job_analysis)
+    resume_content = await self._get_resume_content(resume)
+    source_chunks = []
+    chunk_texts = [resume_content] if resume_content else []
+    
+    if generation_run.mode in [GenerationMode.RAG_4O, GenerationMode.RAG_MINI]:
+        resume_ids = generation_run.metadata.get("resume_ids") if generation_run.metadata else None
+        if isinstance(resume_ids, list) and len(resume_ids) > 0:
+            resume_content, source_chunks, chunk_texts = await self._retrieve_content_for_education_multi(
+                resume_ids, job_analysis,
+            )
+        else:
+            resume_content, source_chunks, chunk_texts = await self._retrieve_content_for_education(
+                resume.id, job_analysis,
+            )
+        if not resume_content:
+            resume_content = await self._get_resume_content(resume)
+        if resume_content and not chunk_texts:
+            chunk_texts = [resume_content]
+    
+    prompt = self.prompt_registry.format_prompt(
+        "education",
+        version=generation_run.prompt_version,
+        job_analysis=job_data,
+        resume_content=resume_content,
+    )
+    
+    try:
+        result = await self.llm_client.generate_json(
+            prompt=prompt, temperature=settings.TEMPERATURE,
+            max_tokens=settings.MAX_TOKENS, model=generation_run.model_name,
+        )
+    except Exception as exc:
+        logger.warning(f"Education JSON failed, falling back to text: {exc}")
+        raw_text = await self.llm_client.generate(
+            prompt=prompt, temperature=settings.TEMPERATURE,
+            max_tokens=settings.MAX_TOKENS, model=generation_run.model_name,
+        )
+        result = {
+            "degrees": [{"institution": "", "degree": raw_text, "field": ""}],
+            "hallucination_check": {"fallback": True},
+        }
+    
+    education_text = self._format_education_output(result.get("degrees", []))
+    section = GeneratedSection(
+        generation_run_id=generation_run.id,
+        section_type=SectionType.EDUCATION,
+        content=education_text,
+        confidence_score=ConfidenceScore.MEDIUM,
+        source_chunks=source_chunks,
+        metadata={
+            "degrees": result.get("degrees", []),
+            "generation_mode": generation_run.mode,
+        },
+    )
+    logger.info(f"Education generated: {len(education_text)} chars")
+    return section
+
+
+async def generate_projects(
+    self,
+    resume: Resume,
+    job_analysis: JobAnalysis,
+    generation_run: GenerationRun,
+) -> GeneratedSection:
+    """Generate projects section relevant to job requirements."""
+    logger.info(f"Generating projects for run: {generation_run.id}")
+    
+    job_data = self._format_job_analysis(job_analysis)
+    resume_content = await self._get_resume_content(resume)
+    source_chunks = []
+    chunk_texts = [resume_content] if resume_content else []
+    
+    if generation_run.mode in [GenerationMode.RAG_4O, GenerationMode.RAG_MINI]:
+        resume_ids = generation_run.metadata.get("resume_ids") if generation_run.metadata else None
+        if isinstance(resume_ids, list) and len(resume_ids) > 0:
+            resume_content, source_chunks, chunk_texts = await self._retrieve_content_for_projects_multi(
+                resume_ids, job_analysis,
+            )
+        else:
+            resume_content, source_chunks, chunk_texts = await self._retrieve_content_for_projects(
+                resume.id, job_analysis,
+            )
+        if not resume_content:
+            resume_content = await self._get_resume_content(resume)
+        if resume_content and not chunk_texts:
+            chunk_texts = [resume_content]
+    
+    prompt = self.prompt_registry.format_prompt(
+        "projects",
+        version=generation_run.prompt_version,
+        job_analysis=job_data,
+        resume_content=resume_content,
+    )
+    
+    try:
+        result = await self.llm_client.generate_json(
+            prompt=prompt, temperature=settings.TEMPERATURE,
+            max_tokens=settings.MAX_TOKENS, model=generation_run.model_name,
+        )
+    except Exception as exc:
+        logger.warning(f"Projects JSON failed, falling back to text: {exc}")
+        raw_text = await self.llm_client.generate(
+            prompt=prompt, temperature=settings.TEMPERATURE,
+            max_tokens=settings.MAX_TOKENS, model=generation_run.model_name,
+        )
+        result = {
+            "projects": [{"title": "", "description": raw_text, "technologies": []}],
+            "hallucination_check": {"fallback": True},
+        }
+    
+    projects_text = self._format_projects_output(result.get("projects", []))
+    section = GeneratedSection(
+        generation_run_id=generation_run.id,
+        section_type=SectionType.PROJECTS,
+        content=projects_text,
+        confidence_score=ConfidenceScore.MEDIUM,
+        source_chunks=source_chunks,
+        metadata={
+            "projects": result.get("projects", []),
+            "generation_mode": generation_run.mode,
+        },
+    )
+    logger.info(f"Projects generated: {len(projects_text)} chars")
+    return section
+
+
+async def generate_certifications(
+    self,
+    resume: Resume,
+    job_analysis: JobAnalysis,
+    generation_run: GenerationRun,
+) -> GeneratedSection:
+    """Generate certifications section only for explicitly present certs."""
+    logger.info(f"Generating certifications for run: {generation_run.id}")
+    
+    job_data = self._format_job_analysis(job_analysis)
+    resume_content = await self._get_resume_content(resume)
+    source_chunks = []
+    chunk_texts = [resume_content] if resume_content else []
+    
+    if generation_run.mode in [GenerationMode.RAG_4O, GenerationMode.RAG_MINI]:
+        resume_ids = generation_run.metadata.get("resume_ids") if generation_run.metadata else None
+        if isinstance(resume_ids, list) and len(resume_ids) > 0:
+            resume_content, source_chunks, chunk_texts = await self._retrieve_content_for_certifications_multi(
+                resume_ids, job_analysis,
+            )
+        else:
+            resume_content, source_chunks, chunk_texts = await self._retrieve_content_for_certifications(
+                resume.id, job_analysis,
+            )
+        if not resume_content:
+            resume_content = await self._get_resume_content(resume)
+        if resume_content and not chunk_texts:
+            chunk_texts = [resume_content]
+    
+    prompt = self.prompt_registry.format_prompt(
+        "certifications",
+        version=generation_run.prompt_version,
+        job_analysis=job_data,
+        resume_content=resume_content,
+    )
+    
+    try:
+        result = await self.llm_client.generate_json(
+            prompt=prompt, temperature=settings.TEMPERATURE,
+            max_tokens=settings.MAX_TOKENS, model=generation_run.model_name,
+        )
+    except Exception as exc:
+        logger.warning(f"Certifications JSON failed, falling back to text: {exc}")
+        raw_text = await self.llm_client.generate(
+            prompt=prompt, temperature=settings.TEMPERATURE,
+            max_tokens=settings.MAX_TOKENS, model=generation_run.model_name,
+        )
+        result = {
+            "certifications": [{"name": "", "issued_by": "", "date": raw_text}],
+            "hallucination_check": {"fallback": True},
+        }
+    
+    certs_text = self._format_certifications_output(result.get("certifications", []))
+    section = GeneratedSection(
+        generation_run_id=generation_run.id,
+        section_type=SectionType.CERTIFICATIONS,
+        content=certs_text,
+        confidence_score=ConfidenceScore.MEDIUM,
+        source_chunks=source_chunks,
+        metadata={
+            "certifications": result.get("certifications", []),
+            "generation_mode": generation_run.mode,
+        },
+    )
+    logger.info(f"Certifications generated: {len(certs_text)} chars")
+    return section
+
+
+# Retrieval methods
+
+async def _retrieve_content_for_education(
+    self, resume_id: str, job_analysis: JobAnalysis,
+) -> tuple[str, list[str], list[str]]:
+    if not self.retrieval_engine or not self.embedding_service:
+        return "", [], []
+    query_text = f"degree education {job_analysis.role} {job_analysis.industry}"
+    query_embedding = await self.embedding_service.embed_text(query_text)
+    results = await self.retrieval_engine.retrieve_for_section(
+        resume_id=resume_id, section_type="education",
+        query_embedding=query_embedding, k=5,
+    )
+    content_lines, chunk_ids, chunk_texts = [], [], []
+    for r in results:
+        content_lines.append(r.content)
+        chunk_ids.append(r.chunk_id)
+        chunk_texts.append(r.content)
+    return "\n".join(content_lines), chunk_ids, chunk_texts
+
+
+async def _retrieve_content_for_education_multi(
+    self, resume_ids: list[str], job_analysis: JobAnalysis,
+) -> tuple[str, list[str], list[str]]:
+    if not self.retrieval_engine or not self.embedding_service:
+        return "", [], []
+    query_text = f"degree education {job_analysis.role}"
+    query_embedding = await self.embedding_service.embed_text(query_text)
+    all_lines, all_ids, all_texts = [], [], []
+    for rid in resume_ids:
+        results = await self.retrieval_engine.retrieve_for_section(
+            resume_id=rid, section_type="education",
+            query_embedding=query_embedding, k=3,
+        )
+        for r in results:
+            all_lines.append(r.content)
+            all_ids.append(r.chunk_id)
+            all_texts.append(r.content)
+    return "\n".join(all_lines), all_ids, all_texts
+
+
+async def _retrieve_content_for_projects(
+    self, resume_id: str, job_analysis: JobAnalysis,
+) -> tuple[str, list[str], list[str]]:
+    if not self.retrieval_engine or not self.embedding_service:
+        return "", [], []
+    query_text = f"project {' '.join(job_analysis.technologies)} {job_analysis.role}"
+    query_embedding = await self.embedding_service.embed_text(query_text)
+    results = await self.retrieval_engine.retrieve_for_section(
+        resume_id=resume_id, section_type="project",
+        query_embedding=query_embedding, k=5,
+    )
+    content_lines, chunk_ids, chunk_texts = [], [], []
+    for r in results:
+        content_lines.append(r.content)
+        chunk_ids.append(r.chunk_id)
+        chunk_texts.append(r.content)
+    return "\n".join(content_lines), chunk_ids, chunk_texts
+
+
+async def _retrieve_content_for_projects_multi(
+    self, resume_ids: list[str], job_analysis: JobAnalysis,
+) -> tuple[str, list[str], list[str]]:
+    if not self.retrieval_engine or not self.embedding_service:
+        return "", [], []
+    query_text = f"project {' '.join(job_analysis.technologies[:3])}"
+    query_embedding = await self.embedding_service.embed_text(query_text)
+    all_lines, all_ids, all_texts = [], [], []
+    for rid in resume_ids:
+        results = await self.retrieval_engine.retrieve_for_section(
+            resume_id=rid, section_type="project",
+            query_embedding=query_embedding, k=3,
+        )
+        for r in results:
+            all_lines.append(r.content)
+            all_ids.append(r.chunk_id)
+            all_texts.append(r.content)
+    return "\n".join(all_lines), all_ids, all_texts
+
+
+async def _retrieve_content_for_certifications(
+    self, resume_id: str, job_analysis: JobAnalysis,
+) -> tuple[str, list[str], list[str]]:
+    if not self.retrieval_engine or not self.embedding_service:
+        return "", [], []
+    query_text = f"certification license {job_analysis.role}"
+    query_embedding = await self.embedding_service.embed_text(query_text)
+    results = await self.retrieval_engine.retrieve_for_section(
+        resume_id=resume_id, section_type="certification",
+        query_embedding=query_embedding, k=5,
+    )
+    content_lines, chunk_ids, chunk_texts = [], [], []
+    for r in results:
+        content_lines.append(r.content)
+        chunk_ids.append(r.chunk_id)
+        chunk_texts.append(r.content)
+    return "\n".join(content_lines), chunk_ids, chunk_texts
+
+
+async def _retrieve_content_for_certifications_multi(
+    self, resume_ids: list[str], job_analysis: JobAnalysis,
+) -> tuple[str, list[str], list[str]]:
+    if not self.retrieval_engine or not self.embedding_service:
+        return "", [], []
+    query_text = f"certification {job_analysis.role}"
+    query_embedding = await self.embedding_service.embed_text(query_text)
+    all_lines, all_ids, all_texts = [], [], []
+    for rid in resume_ids:
+        results = await self.retrieval_engine.retrieve_for_section(
+            resume_id=rid, section_type="certification",
+            query_embedding=query_embedding, k=2,
+        )
+        for r in results:
+            all_lines.append(r.content)
+            all_ids.append(r.chunk_id)
+            all_texts.append(r.content)
+    return "\n".join(all_lines), all_ids, all_texts
+
+
+# Formatting methods
+
+def _format_education_output(self, degrees: list) -> str:
+    lines = []
+    for deg in degrees:
+        header = f"{deg.get('degree', '')} in {deg.get('field', '')}"
+        inst = deg.get('institution', '')
+        if inst:
+            header += f" from {inst}"
+        if header.strip():
+            lines.append(header.strip())
+    return "\n".join(lines) if lines else ""
+
+
+def _format_projects_output(self, projects: list) -> str:
+    lines = []
+    for proj in projects:
+        title = proj.get('title', '')
+        if title:
+            lines.append(f"\n{title}")
+        desc = proj.get('description', '')
+        if desc:
+            lines.append(f"  {desc}")
+        techs = proj.get('technologies', [])
+        if techs:
+            lines.append(f"  Tech: {', '.join(techs)}")
+    return "\n".join(lines) if lines else ""
+
+
+def _format_certifications_output(self, certs: list) -> str:
+    lines = []
+    for cert in certs:
+        name = cert.get('name', '')
+        issued = cert.get('issued_by', '')
+        date_str = cert.get('date', '')
+        entry = name
+        if issued:
+            entry += f" ({issued})"
+        if date_str:
+            entry += f" - {date_str}"
+        if entry.strip():
+            lines.append(entry.strip())
+    return "\n".join(lines) if lines else ""
