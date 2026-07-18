@@ -29,6 +29,14 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
+If the existing `venv` points to a missing Python install, use the system Python that is available on your machine instead:
+
+```powershell
+C:\Users\USER\AppData\Local\Programs\Python\Python314\python.exe -m pip install streamlit requests
+```
+
+That is enough to run the Streamlit website UI. If you want the full backend stack, install the rest of the project dependencies in a compatible Python environment.
+
 2. Configure environment (.env)
 
 ```bash
@@ -53,6 +61,28 @@ uvicorn app.main:app --reload --port 8000
 streamlit run streamlit_app/app.py
 # UI served at http://localhost:8501 (default)
 ```
+
+### Windows run sequence
+
+Use these commands when you want to start the app on Windows:
+
+```powershell
+cd "e:\Padmini Works\Projects\ResumeProject"
+
+# Start the website UI
+C:\Users\USER\AppData\Local\Programs\Python\Python314\python.exe -m streamlit run streamlit_app/app.py
+
+# Optional: start the backend API in a second terminal
+C:\Users\USER\AppData\Local\Programs\Python\Python314\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+If Streamlit shows the onboarding email prompt, press Enter to skip it. The UI will open at `http://localhost:8501`.
+
+### Notes for future runs
+
+- The repo includes a `venv/`, but if it was created on another machine its internal Python path may be stale.
+- If that happens, recreate the environment or use the system Python shown above.
+- The UI only needs `streamlit` and `requests` to launch, but the backend may require the full dependency set from `requirements.txt`.
 
 ## How It Works (UI)
 
