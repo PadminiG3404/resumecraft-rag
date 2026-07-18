@@ -29,9 +29,6 @@ ENV/
 storage/blobs/*
 !storage/blobs/.gitkeep
 
-# Local scratch
-noneed/
-
 # Logs
 *.log
 logs/

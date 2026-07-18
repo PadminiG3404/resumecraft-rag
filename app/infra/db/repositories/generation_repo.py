@@ -118,22 +118,6 @@ class GenerationRepository:
         
         return [self._section_to_domain(m) for m in models]
     
-    async def get_section_by_id(self, section_id: str) -> Optional[GeneratedSection]:
-        """
-        Get section by ID.
-        
-        Args:
-            section_id: Section ID
-            
-        Returns:
-            Optional[GeneratedSection]: Section if found
-        """
-        stmt = select(GeneratedSectionModel).where(GeneratedSectionModel.id == section_id)
-        result = await self.session.execute(stmt)
-        model = result.scalar_one_or_none()
-        
-        return self._section_to_domain(model) if model else None
-    
     async def update_run_status(
         self,
         run_id: str,

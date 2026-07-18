@@ -110,31 +110,28 @@ class SemanticChunker:
                 current_dates = role_match.group(3).strip() if role_match.group(3) else None
                 role_content_lines = []
             
-            else:
-                # Check if this is a bullet point
-                bullet_match = self.BULLET_PATTERN.match(line)
-                if bullet_match:
-                    # Add bullet to current role
-                    bullet_text = bullet_match.group(1)
-                    
-                    # Each bullet = one chunk
-                    chunk = ResumeChunk(
-                        resume_id=resume_id,
-                        chunk_type="role_bullet",
-                        content=bullet_text,
-                        role=current_role,
-                        company=current_company,
-                        confidence_weight=0.9,
-                        metadata={
-                            "source": "experience",
-                            "is_bullet": True,
-                            "dates": current_dates,
-                        }
-                    )
-                    chunks.append(chunk)
+            elif self.BULLET_PATTERN.match(line):
+                # Add bullet to current role
+                bullet_text = self.BULLET_PATTERN.match(line).group(1)
                 
-                elif current_role:
-                    role_content_lines.append(line)
+                # Each bullet = one chunk
+                chunk = ResumeChunk(
+                    resume_id=resume_id,
+                    chunk_type="role_bullet",
+                    content=bullet_text,
+                    role=current_role,
+                    company=current_company,
+                    confidence_weight=0.9,
+                    metadata={
+                        "source": "experience",
+                        "is_bullet": True,
+                        "dates": current_dates,
+                    }
+                )
+                chunks.append(chunk)
+            
+            elif current_role:
+                role_content_lines.append(line)
         
         # Save last role
         if current_role and role_content_lines:

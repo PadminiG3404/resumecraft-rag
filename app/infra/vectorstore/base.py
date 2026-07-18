@@ -1,7 +1,6 @@
 """
 Vector store abstraction layer for embeddings and semantic search.
 """
-import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional
@@ -322,70 +321,6 @@ class AzureSearchVectorStore(BaseVectorStore):
         logger.info("Azure Search vector store closed")
 
 
-class InMemoryVectorStore(BaseVectorStore):
-    """Simple in-memory vector store for local development and testing."""
-
-    def __init__(self, dimension: int = 512):
-        self.dimension = dimension
-        self.vectors: dict[str, list[float]] = {}
-        self.metadata_store: dict[str, dict] = {}
-
-    async def initialize(self) -> None:
-        return None
-
-    async def upsert_embeddings(self, embeddings: list[dict]) -> None:
-        for embedding in embeddings:
-            vector = embedding["vector"]
-            if not vector:
-                continue
-            self.vectors[embedding["id"]] = vector
-            self.metadata_store[embedding["id"]] = embedding.get("metadata", {})
-
-    async def search(
-        self,
-        query_vector: list[float],
-        k: int = 5,
-        filters: Optional[dict] = None,
-    ) -> list[SearchResult]:
-        results = []
-        for chunk_id, vector in self.vectors.items():
-            metadata = self.metadata_store.get(chunk_id, {})
-            if filters and "resume_id" in filters:
-                if metadata.get("resume_id") != filters["resume_id"]:
-                    continue
-            score = self._cosine_similarity(query_vector, vector)
-            results.append(SearchResult(
-                chunk_id=chunk_id,
-                content=metadata.get("content", ""),
-                similarity_score=score,
-                metadata=metadata,
-            ))
-
-        results.sort(key=lambda r: r.similarity_score, reverse=True)
-        return results[:k]
-
-    async def delete_by_resume_id(self, resume_id: str) -> None:
-        to_delete = [cid for cid, meta in self.metadata_store.items() if meta.get("resume_id") == resume_id]
-        for chunk_id in to_delete:
-            self.metadata_store.pop(chunk_id, None)
-            self.vectors.pop(chunk_id, None)
-
-    async def close(self) -> None:
-        self.vectors.clear()
-        self.metadata_store.clear()
-
-    def _cosine_similarity(self, a: list[float], b: list[float]) -> float:
-        size = min(len(a), len(b))
-        if size == 0:
-            return 0.0
-        dot = sum(a[i] * b[i] for i in range(size))
-        norm_a = math.sqrt(sum(a[i] * a[i] for i in range(size)))
-        norm_b = math.sqrt(sum(b[i] * b[i] for i in range(size)))
-        if norm_a == 0.0 or norm_b == 0.0:
-            return 0.0
-        return dot / (norm_a * norm_b)
-
-
 class VectorStoreFactory:
     """Factory for creating vector store instances."""
     
@@ -406,14 +341,7 @@ class VectorStoreFactory:
         """
         if store_type.lower() == "faiss":
             dimension = kwargs.get("dimension", 1536)
-            try:
-                return FAISSVectorStore(dimension=dimension)
-            except ImportError as exc:
-                logger.warning(
-                    "FAISS not available (%s). Falling back to in-memory vector store.",
-                    exc,
-                )
-                return InMemoryVectorStore(dimension=dimension)
+            return FAISSVectorStore(dimension=dimension)
         
         elif store_type.lower() == "azure":
             endpoint = kwargs.get("endpoint")
@@ -429,9 +357,5 @@ class VectorStoreFactory:
                 index_name=index_name,
             )
         
-        elif store_type.lower() == "memory":
-            dimension = kwargs.get("dimension", 512)
-            return InMemoryVectorStore(dimension=dimension)
-
         else:
             raise ValueError(f"Unsupported vector store type: {store_type}")

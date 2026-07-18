@@ -1,12 +1,10 @@
 """
 RAG retrieval engine for semantic search and ranking.
 """
-import hashlib
-import math
 from dataclasses import dataclass
 from typing import Optional
+import math
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.domain.job import JobAnalysis
 from app.infra.vectorstore.base import BaseVectorStore, SearchResult
@@ -247,50 +245,57 @@ class RetrievalEngine:
 
 
 class EmbeddingService:
-    """Service for generating embeddings with graceful fallbacks."""
-
-    def __init__(self, llm_client, embedding_model: str | None = None, dimension: int = 1536):
+    """
+    Service for generating embeddings using Azure OpenAI.
+    """
+    
+    def __init__(self, llm_client):
         self.llm_client = llm_client
-        self.embedding_model = embedding_model or settings.EMBEDDING_DEPLOYMENT
-        self.dimension = dimension
-        self.cache: dict[str, list[float]] = {}
-
+        self.cache = {}  # Simple embedding cache
+    
     async def embed_text(self, text: str) -> list[float]:
+        """
+        Generate embedding for text.
+        
+        Args:
+            text: Text to embed
+            
+        Returns:
+            list[float]: Embedding vector
+        """
+        # Check cache
         if text in self.cache:
             return self.cache[text]
-
-        embedding: list[float] | None = None
-
-        if self.llm_client:
-            try:
-                embedding = await self.llm_client.generate_embedding(
-                    text=text,
-                    model=self.embedding_model,
-                )
-            except NotImplementedError:
-                logger.warning("LLM client does not implement embeddings; using fallback vector")
-            except Exception as exc:
-                logger.warning(f"Embedding provider error: {exc}. Falling back to deterministic vector")
-
-        if embedding is None:
-            embedding = self._fallback_embedding(text)
-
-        self.cache[text] = embedding
-        return embedding
-
+        
+        try:
+            response = await self.llm_client.client.embeddings.create(
+                input=text,
+                model="text-embedding-3-large",
+            )
+            
+            embedding = response.data[0].embedding
+            self.cache[text] = embedding
+            
+            return embedding
+            
+        except Exception as e:
+            logger.error(f"Embedding error: {e}")
+            raise
+    
     async def embed_batch(self, texts: list[str]) -> list[list[float]]:
-        return [await self.embed_text(text) for text in texts]
-
-    def _fallback_embedding(self, text: str) -> list[float]:
-        """Generate deterministic embedding when provider is unavailable."""
-        digest = hashlib.sha256(text.encode("utf-8")).digest()
-        values: list[float] = []
-        seed = digest
-        while len(values) < self.dimension:
-            for byte in seed:
-                normalized = (byte / 255.0) * 2 - 1
-                values.append(normalized)
-                if len(values) >= self.dimension:
-                    break
-            seed = hashlib.sha256(seed).digest()
-        return values
+        """
+        Generate embeddings for multiple texts.
+        
+        Args:
+            texts: Texts to embed
+            
+        Returns:
+            list[list[float]]: Embedding vectors
+        """
+        embeddings = []
+        
+        for text in texts:
+            embedding = await self.embed_text(text)
+            embeddings.append(embedding)
+        
+        return embeddings

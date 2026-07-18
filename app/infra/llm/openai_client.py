@@ -26,15 +26,9 @@ class OpenAIClient(BaseLLMClient):
             raise LLMError("OPENAI_API_KEY not configured")
         
         # Detect API type based on base URL
-        is_claude = "anthropic" in settings.OPENAI_API_BASE.lower() or "claude" in settings.OPENAI_API_BASE.lower()
         is_gemini = "generativelanguage.googleapis.com" in settings.OPENAI_API_BASE.lower()
         
-        if is_claude:
-            # Use native Claude/Anthropic client
-            from app.infra.llm.claude_client import ClaudeClient
-            self._delegate = ClaudeClient()
-            logger.info("Using Claude client")
-        elif is_gemini:
+        if is_gemini:
             # Use native Gemini client
             from app.infra.llm.gemini_client import GeminiClient
             self._delegate = GeminiClient()

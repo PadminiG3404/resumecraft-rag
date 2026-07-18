@@ -30,7 +30,6 @@ class SectionType(str, Enum):
     SKILLS = "skills"
     EDUCATION = "education"
     PROJECTS = "projects"
-    CERTIFICATIONS = "certifications"
 
 
 class ConfidenceScore(str, Enum):

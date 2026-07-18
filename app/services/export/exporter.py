@@ -172,7 +172,7 @@ class DOCXExporter:
             doc.add_paragraph("_" * 60)
         
         # Section content
-        content = section.content or ""
+        content = section.content
         
         # Format based on section type
         if section.section_type == SectionType.EXPERIENCE:
@@ -181,17 +181,13 @@ class DOCXExporter:
             self._add_skills_section(doc, content)
         else:
             # Summary or other
-            if content:
-                doc.add_paragraph(content)
+            doc.add_paragraph(content)
         
         doc.add_paragraph()  # Spacer
     
     def _add_experience_section(self, doc, content: str):
         """Add experience section with bullets."""
         from docx.shared import Pt  # type: ignore
-        
-        if not content:
-            return
         
         lines = content.split("\n")
         current_role = None
@@ -215,9 +211,6 @@ class DOCXExporter:
     
     def _add_skills_section(self, doc, content: str):
         """Add skills section."""
-        if not content:
-            return
-        
         lines = content.split("\n")
         
         for line in lines:
@@ -389,11 +382,7 @@ class PDFExporter:
         elements.append(Paragraph(section_title, styles['SectionHeading']))
         
         # Content
-        content = section.content or ""
-        if not content:
-            elements.append(Spacer(1, 0.2*inch))
-            return elements
-        
+        content = section.content
         lines = content.split("\n")
         
         for line in lines:

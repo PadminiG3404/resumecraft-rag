@@ -2,7 +2,6 @@
 Job description analysis service using LLM.
 """
 from typing import Any
-import re
 
 from app.core.logging import get_logger
 from app.domain.job import JobDescription, JobAnalysis, JobAnalysisStatus
@@ -56,27 +55,6 @@ Respond with valid JSON only."""
     
     def __init__(self):
         self.llm_client = OpenAIClient()
-
-    @staticmethod
-    def _normalize_years_of_experience(value: Any) -> int | None:
-        """Best-effort coercion of LLM output to an int years value.
-
-        The LLM sometimes returns ranges or text (e.g., "2-6 years").
-        We pick the first integer we see to satisfy the schema; if none
-        are present, we return None.
-        """
-        if value is None:
-            return None
-
-        if isinstance(value, (int, float)):
-            return int(value)
-
-        if isinstance(value, str):
-            numbers = re.findall(r"\d+", value)
-            if numbers:
-                return int(numbers[0])
-
-        return None
     
     async def analyze(self, job_description: JobDescription) -> JobAnalysis:
         """
@@ -114,9 +92,7 @@ Respond with valid JSON only."""
             technologies=result.get("technologies", []),
             must_have=result.get("must_have", []),
             nice_to_have=result.get("nice_to_have", []),
-            years_of_experience=self._normalize_years_of_experience(
-                result.get("years_of_experience")
-            ),
+            years_of_experience=result.get("years_of_experience"),
             education_requirements=result.get("education_requirements", []),
             certifications=result.get("certifications", []),
             responsibilities=result.get("responsibilities", []),

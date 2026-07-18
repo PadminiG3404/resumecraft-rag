@@ -45,13 +45,6 @@ class GenerationRunModel(Base, UUIDMixin, TimestampMixin):
         cascade="all, delete-orphan"
     )
     
-    # Relationship to evaluation scores
-    evaluation_scores: Mapped[list["EvaluationScoreModel"]] = relationship(
-        "EvaluationScoreModel",
-        back_populates="generation_run",
-        cascade="all, delete-orphan"
-    )
-    
     def __repr__(self) -> str:
         return f"<GenerationRun(id={self.id}, mode={self.mode}, status={self.status})>"
 
@@ -84,13 +77,6 @@ class GeneratedSectionModel(Base, UUIDMixin, TimestampMixin):
     generation_run: Mapped["GenerationRunModel"] = relationship(
         "GenerationRunModel",
         back_populates="sections"
-    )
-    
-    # Relationship to evaluation scores
-    evaluation_scores: Mapped[list["EvaluationScoreModel"]] = relationship(
-        "EvaluationScoreModel",
-        back_populates="section",
-        cascade="all, delete-orphan"
     )
     
     def __repr__(self) -> str:

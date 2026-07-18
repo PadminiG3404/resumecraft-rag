@@ -36,27 +36,9 @@ class Settings(BaseSettings):
     MAX_TOKENS: int = 2000
     TEMPERATURE: float = 0.3
     
-    # Model Provider Configuration
-    MODEL_PROVIDER: str = "openai"  # openai, azure_openai, anthropic, google
-    AZURE_OPENAI_ENDPOINT: str | None = None
-    AZURE_OPENAI_API_KEY: str | None = None
-    AZURE_OPENAI_DEPLOYMENT: str = "gpt-4o"
-    AZURE_OPENAI_EMBEDDING_DEPLOYMENT: str = "text-embedding-3-large"
-    AZURE_OPENAI_API_VERSION: str = "2024-02-15-preview"
-    
     # Storage
     BLOB_STORAGE_PATH: str = "./storage/blobs"
     PROMPT_STORAGE_PATH: str = "./prompts"
-    VECTOR_STORE_TYPE: str = "faiss"
-    FAISS_PATH: str = "./storage/vectorstore/faiss.index"
-    AZURE_SEARCH_ENDPOINT: str | None = None
-    AZURE_SEARCH_API_KEY: str | None = None
-    AZURE_SEARCH_INDEX: str = "resume-chunks"
-    VECTOR_STORE_TYPE: str = "memory"
-    FAISS_PATH: str = "./storage/vectorstore/faiss.index"
-    AZURE_SEARCH_ENDPOINT: str | None = None
-    AZURE_SEARCH_API_KEY: str | None = None
-    AZURE_SEARCH_INDEX: str = "resume-chunks"
     
     # API Settings
     API_TITLE: str = "Resume Builder API"

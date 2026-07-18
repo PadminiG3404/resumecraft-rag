@@ -2,15 +2,13 @@
 Comparison API endpoints for evaluating generation runs.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db
 from app.core.logging import get_logger
-from app.domain.evaluation import EvaluationScore
 from app.infra.db.repositories.generation_repo import GenerationRepository
 from app.infra.db.repositories.job_repo import JobRepository
-from app.infra.db.repositories.evaluation_repo import EvaluationRepository
 from app.services.evaluation.metrics import AutoMetricsEngine, MetricsComparator
 
 logger = get_logger(__name__)
@@ -37,33 +35,6 @@ class ComparisonResponse(BaseModel):
     warnings: dict
     grounding_rate: dict | None = None
     winner: str
-
-
-class HumanScoreRequest(BaseModel):
-    """Request model for human evaluation scores."""
-    section_id: str
-    generation_run_id: str
-    groundedness_score: float = Field(..., ge=1, le=5, description="Score 1-5 for groundedness")
-    relevance_score: float = Field(..., ge=1, le=5, description="Score 1-5 for relevance")
-    coherence_score: float = Field(..., ge=1, le=5, description="Score 1-5 for coherence")
-    fluency_score: float = Field(..., ge=1, le=5, description="Score 1-5 for fluency")
-    comments: str | None = None
-    evaluator_id: str | None = None
-
-
-class HumanScoreResponse(BaseModel):
-    """Response model for human evaluation scores."""
-    score_id: str
-    section_id: str
-    generation_run_id: str
-    groundedness_score: float
-    relevance_score: float
-    coherence_score: float
-    fluency_score: float
-    overall_score: float
-    comments: str | None = None
-    evaluator_id: str | None = None
-    created_at: str
 
 
 @router.get("/{run_id}/metrics", response_model=MetricsResponse)
@@ -269,152 +240,3 @@ async def evaluate_and_store_metrics(
         "run_id": run_id,
         "metrics": metrics.to_dict(),
     }
-
-
-@router.post("/scores", response_model=HumanScoreResponse, status_code=status.HTTP_201_CREATED)
-async def submit_human_score(
-    request: HumanScoreRequest,
-    db: AsyncSession = Depends(get_db),
-) -> HumanScoreResponse:
-    """
-    Submit human evaluation scores for a generated section.
-    
-    Captures human judgment on:
-    - Groundedness: How well grounded in resume (1-5)
-    - Relevance: How relevant to job description (1-5)
-    - Coherence: How well structured/logical (1-5)
-    - Fluency: How natural/readable (1-5)
-    
-    Args:
-        request: Human score request
-        db: Database session
-        
-    Returns:
-        HumanScoreResponse: Submitted score with overall score
-    """
-    eval_repo = EvaluationRepository(db)
-    gen_repo = GenerationRepository(db)
-    
-    # Verify section exists
-    section = await gen_repo.get_section_by_id(request.section_id)
-    if not section:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Section not found: {request.section_id}"
-        )
-    
-    # Verify generation run exists
-    run = await gen_repo.get_run_by_id(request.generation_run_id)
-    if not run:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Generation run not found: {request.generation_run_id}"
-        )
-    
-    # Create evaluation score
-    score = EvaluationScore(
-        section_id=request.section_id,
-        generation_run_id=request.generation_run_id,
-        groundedness_score=request.groundedness_score,
-        relevance_score=request.relevance_score,
-        coherence_score=request.coherence_score,
-        fluency_score=request.fluency_score,
-        comments=request.comments,
-        evaluator_id=request.evaluator_id,
-    )
-    
-    # Calculate overall score
-    score.overall_score = score.calculate_overall_score()
-    
-    # Save to database
-    saved_score = await eval_repo.create_score(score)
-    
-    logger.info(f"Human score submitted for section {request.section_id}: overall={saved_score.overall_score:.2f}")
-    
-    return HumanScoreResponse(
-        score_id=saved_score.id,
-        section_id=saved_score.section_id,
-        generation_run_id=saved_score.generation_run_id,
-        groundedness_score=saved_score.groundedness_score,
-        relevance_score=saved_score.relevance_score,
-        coherence_score=saved_score.coherence_score,
-        fluency_score=saved_score.fluency_score,
-        overall_score=saved_score.overall_score or saved_score.calculate_overall_score(),
-        comments=saved_score.comments,
-        evaluator_id=saved_score.evaluator_id,
-        created_at=saved_score.created_at.isoformat(),
-    )
-
-
-@router.get("/scores/{section_id}", response_model=list[HumanScoreResponse])
-async def get_section_scores(
-    section_id: str,
-    db: AsyncSession = Depends(get_db),
-) -> list[HumanScoreResponse]:
-    """
-    Get all human evaluation scores for a section.
-    
-    Args:
-        section_id: Section ID
-        db: Database session
-        
-    Returns:
-        list[HumanScoreResponse]: List of scores
-    """
-    eval_repo = EvaluationRepository(db)
-    
-    scores = await eval_repo.get_by_section_id(section_id)
-    
-    return [
-        HumanScoreResponse(
-            score_id=s.id,
-            section_id=s.section_id,
-            generation_run_id=s.generation_run_id,
-            groundedness_score=s.groundedness_score,
-            relevance_score=s.relevance_score,
-            coherence_score=s.coherence_score,
-            fluency_score=s.fluency_score,
-            overall_score=s.overall_score or s.calculate_overall_score(),
-            comments=s.comments,
-            evaluator_id=s.evaluator_id,
-            created_at=s.created_at.isoformat(),
-        )
-        for s in scores
-    ]
-
-
-@router.get("/runs/{run_id}/scores", response_model=list[HumanScoreResponse])
-async def get_run_scores(
-    run_id: str,
-    db: AsyncSession = Depends(get_db),
-) -> list[HumanScoreResponse]:
-    """
-    Get all human evaluation scores for a generation run.
-    
-    Args:
-        run_id: Generation run ID
-        db: Database session
-        
-    Returns:
-        list[HumanScoreResponse]: List of scores
-    """
-    eval_repo = EvaluationRepository(db)
-    
-    scores = await eval_repo.get_by_run_id(run_id)
-    
-    return [
-        HumanScoreResponse(
-            score_id=s.id,
-            section_id=s.section_id,
-            generation_run_id=s.generation_run_id,
-            groundedness_score=s.groundedness_score,
-            relevance_score=s.relevance_score,
-            coherence_score=s.coherence_score,
-            fluency_score=s.fluency_score,
-            overall_score=s.overall_score or s.calculate_overall_score(),
-            comments=s.comments,
-            evaluator_id=s.evaluator_id,
-            created_at=s.created_at.isoformat(),
-        )
-        for s in scores
-    ]
